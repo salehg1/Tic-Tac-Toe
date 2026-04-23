@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tic-Tac-Toe — SalStack Playground</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #070b17;
+      color: #e2e8f0;
+      font-family: 'JetBrains Mono', 'Fira Mono', monospace;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px 16px 40px;
+    }
+
+    a { color: #06b6d4; text-decoration: none; }
+    a:hover { opacity: 0.75; }
+
+    .back { align-self: flex-start; font-size: 0.78rem; color: #475569; margin-bottom: 20px; }
+    .back:hover { color: #06b6d4; }
+
+    .window {
+      background: #0d1526;
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 12px;
+      overflow: hidden;
+      width: 100%;
+      max-width: 420px;
+    }
+
+    .win-bar {
+      background: #111827;
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+    }
+    .dot { width: 12px; height: 12px; border-radius: 50%; }
+    .dot-r { background: #ef4444; }
+    .dot-y { background: #f59e0b; }
+    .dot-g { background: #22c55e; }
+    .win-title  { margin-left: 8px; font-size: 0.75rem; color: #475569; }
+    .win-status { margin-left: auto; font-size: 0.75rem; color: #64748b; }
+
+    .win-body { padding: 24px; display: flex; flex-direction: column; align-items: center; gap: 20px; }
+
+    .board {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      width: 300px;
+    }
+
+    .cell {
+      width: 100%;
+      aspect-ratio: 1;
+      background: #070b17;
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 8px;
+      font-size: 2.4rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+      user-select: none;
+    }
+    .cell:hover:not(.taken) { background: rgba(6,182,212,0.05); border-color: rgba(6,182,212,0.3); }
+    .cell.taken { cursor: default; }
+    .cell.x { color: #06b6d4; }
+    .cell.o { color: #a78bfa; }
+    .cell.win { background: rgba(74,222,128,0.08); border-color: rgba(74,222,128,0.4); }
+
+    .status-line { font-size: 0.82rem; color: #64748b; min-height: 1.2em; text-align: center; }
+    .status-line.good { color: #4ade80; }
+    .status-line.bad  { color: #f87171; }
+    .status-line.draw { color: #f59e0b; }
+
+    .score-row { display: flex; gap: 24px; font-size: 0.78rem; }
+    .score-item { text-align: center; }
+    .score-num  { font-size: 1.4rem; display: block; }
+    .score-num.x { color: #06b6d4; }
+    .score-num.o { color: #a78bfa; }
+    .score-num.d { color: #475569; }
+    .score-label { color: #334155; font-size: 0.68rem; }
+
+    .btn {
+      background: transparent;
+      border: 1px solid rgba(6,182,212,0.4);
+      color: #06b6d4;
+      padding: 8px 20px;
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn:hover { background: rgba(6,182,212,0.1); border-color: #06b6d4; }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .name-row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .name-input {
+      background: #070b17;
+      border: 1px solid rgba(6,182,212,0.3);
+      color: #e2e8f0;
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 0.8rem;
+      width: 160px;
+    }
+    .name-input:focus { outline: none; border-color: #06b6d4; }
+    .name-input::placeholder { color: #334155; }
+
+    .lb-panel {
+      width: 100%;
+      max-width: 420px;
+      background: #0d1526;
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 12px;
+      overflow: hidden;
+      margin-top: 16px;
+    }
+    .lb-bar   { background: #111827; padding: 10px 16px; font-size: 0.72rem; color: #475569; border-bottom: 1px solid rgba(255,255,255,0.06); }
+    .lb-list  { padding: 12px 16px; display: flex; flex-direction: column; gap: 8px; }
+    .lb-row   { display: flex; align-items: center; gap: 10px; font-size: 0.78rem; }
+    .lb-rank  { color: #334155; width: 20px; text-align: right; }
+    .lb-rank.gold   { color: #f59e0b; }
+    .lb-rank.silver { color: #94a3b8; }
+    .lb-rank.bronze { color: #b45309; }
+    .lb-name  { flex: 1; color: #94a3b8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .lb-val   { color: #a78bfa; }
+    .lb-empty { font-size: 0.75rem; color: #334155; padding: 8px 16px; }
+  </style>
+</head>
+<body>
+
+<a href="../../projects.html#playground" class="back">← back to projects</a>
+
+<div class="window">
+  <div class="win-bar">
+    <span class="dot dot-r"></span>
+    <span class="dot dot-y"></span>
+    <span class="dot dot-g"></span>
+    <span class="win-title">tictactoe.js — vs AI</span>
+    <span class="win-status" id="turn-display">X to move</span>
+  </div>
+  <div class="win-body">
+
+    <div class="score-row">
+      <div class="score-item">
+        <span class="score-num x" id="score-x">0</span>
+        <span class="score-label">You (X)</span>
+      </div>
+      <div class="score-item">
+        <span class="score-num d" id="score-d">0</span>
+        <span class="score-label">Draw</span>
+      </div>
+      <div class="score-item">
+        <span class="score-num o" id="score-o">0</span>
+        <span class="score-label">AI (O)</span>
+      </div>
+    </div>
+
+    <div class="board" id="board"></div>
+
+    <p class="status-line" id="status">Your turn — click a cell</p>
+
+    <div class="name-row">
+      <input class="name-input" id="player-name" placeholder="your name" maxlength="20" />
+      <button class="btn" id="btn-reset">$ new_game</button>
+      <button class="btn" id="btn-push" style="display:none;">$ push_wins</button>
+    </div>
+
+  </div>
+</div>
+
+<div class="lb-panel">
+  <div class="lb-bar">// top wins — tic-tac-toe</div>
+  <div class="lb-list" id="lb-list"><p class="lb-empty">loading…</p></div>
+</div>
+
+<script src="../leaderboard.js"></script>
+<script>
+const boardEl   = document.getElementById('board');
+const statusEl  = document.getElementById('status');
+const turnDisp  = document.getElementById('turn-display');
+const scoreXEl  = document.getElementById('score-x');
+const scoreOEl  = document.getElementById('score-o');
+const scoreDEl  = document.getElementById('score-d');
+const btnReset  = document.getElementById('btn-reset');
+const btnPush   = document.getElementById('btn-push');
+const nameInput = document.getElementById('player-name');
+const lbList    = document.getElementById('lb-list');
+
+let board, isOver, wins = { x: 0, o: 0, d: 0 };
+const LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+
+function check(b, mark) {
+  return LINES.find(l => l.every(i => b[i] === mark)) || null;
+}
+
+function minimax(b, isMax) {
+  if (check(b,'o')) return  10;
+  if (check(b,'x')) return -10;
+  if (b.every(Boolean)) return 0;
+
+  const empty = b.map((v,i) => v ? null : i).filter(i => i !== null);
+  if (isMax) {
+    let best = -Infinity;
+    empty.forEach(i => { b[i]='o'; best = Math.max(best, minimax(b,false)); b[i]=null; });
+    return best;
+  } else {
+    let best = Infinity;
+    empty.forEach(i => { b[i]='x'; best = Math.min(best, minimax(b,true)); b[i]=null; });
+    return best;
+  }
+}
+
+function aiMove() {
+  const empty = board.map((v,i) => v ? null : i).filter(i => i !== null);
+  let best = -Infinity, move = empty[0];
+  empty.forEach(i => {
+    board[i] = 'o';
+    const s  = minimax(board, false);
+    board[i] = null;
+    if (s > best) { best = s; move = i; }
+  });
+  return move;
+}
+
+function initBoard() {
+  board  = Array(9).fill(null);
+  isOver = false;
+  boardEl.innerHTML = '';
+  for (let i = 0; i < 9; i++) {
+    const c = document.createElement('div');
+    c.className  = 'cell';
+    c.dataset.i  = i;
+    c.addEventListener('click', handleClick);
+    boardEl.appendChild(c);
+  }
+  setStatus('Your turn — click a cell', '');
+  turnDisp.textContent  = 'X to move';
+  btnPush.style.display = 'none';
+}
+
+function handleClick(e) {
+  const i = +e.currentTarget.dataset.i;
+  if (isOver || board[i]) return;
+  place(i, 'x');
+  if (isOver) return;
+  turnDisp.textContent = 'AI thinking…';
+  setTimeout(() => { const ai = aiMove(); if (ai !== undefined) place(ai, 'o'); }, 220);
+}
+
+function place(i, mark) {
+  board[i] = mark;
+  const cell = boardEl.children[i];
+  cell.textContent = mark.toUpperCase();
+  cell.classList.add('taken', mark);
+
+  const line = check(board, mark);
+  if (line) {
+    line.forEach(idx => boardEl.children[idx].classList.add('win'));
+    if (mark === 'x') {
+      wins.x++;
+      scoreXEl.textContent = wins.x;
+      setStatus('// You win!', 'good');
+      btnPush.style.display = '';
+    } else {
+      wins.o++;
+      scoreOEl.textContent = wins.o;
+      setStatus('// AI wins.', 'bad');
+    }
+    isOver = true;
+    turnDisp.textContent = '';
+    return;
+  }
+  if (board.every(Boolean)) {
+    wins.d++;
+    scoreDEl.textContent = wins.d;
+    setStatus('// draw.', 'draw');
+    isOver = true;
+    turnDisp.textContent = '';
+    return;
+  }
+  turnDisp.textContent = mark === 'x' ? 'O to move' : 'X to move';
+}
+
+function setStatus(msg, cls) {
+  statusEl.textContent = msg;
+  statusEl.className   = 'status-line ' + cls;
+}
+
+btnReset.addEventListener('click', initBoard);
+
+btnPush.addEventListener('click', async () => {
+  const name = nameInput.value.trim() || 'anonymous';
+  btnPush.disabled = true;
+  btnPush.textContent = 'pushing…';
+  const rank = await LB.save('TicTacToe', name, wins.x, `${wins.x} wins`);
+  btnPush.textContent = `✓ rank #${rank}`;
+  await loadLeaderboard();
+});
+
+async function loadLeaderboard() {
+  const entries = await LB.getTop('TicTacToe', 10);
+  const medals  = ['gold','silver','bronze'];
+  if (!entries.length) {
+    lbList.innerHTML = '<p class="lb-empty">no scores yet — be the first!</p>';
+    return;
+  }
+  lbList.innerHTML = entries.map((e,i) => `
+    <div class="lb-row">
+      <span class="lb-rank ${medals[i]||''}">#${i+1}</span>
+      <span class="lb-name">${e.player_name}</span>
+      <span class="lb-val">${e.display||e.score+' wins'}</span>
+    </div>
+  `).join('');
+}
+
+initBoard();
+loadLeaderboard();
+</script>
+</body>
+</html>
